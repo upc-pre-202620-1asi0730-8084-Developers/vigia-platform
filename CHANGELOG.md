@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.1] - 2026-11-30
+
+- Reject material orders dated earlier than the current date in Lima.
+
 ## [1.1.0] - 2026-11-30
 
 - Record net dispatch weighing with tolerance review and issue delivery guides that are required before departure.
