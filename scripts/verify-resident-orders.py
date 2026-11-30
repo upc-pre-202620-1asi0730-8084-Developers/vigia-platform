@@ -1,4 +1,5 @@
 import argparse
+import datetime as dt
 import json
 import pathlib
 import secrets
@@ -49,13 +50,14 @@ legacy = request('GET', '/orders', token=warehouse)
 legacy_id = next(order['id'] for order in legacy if order['code'] in ('SOL-101', 'SOL-102', 'SOL-103'))
 request('GET', f'/orders/{legacy_id}', token=site, expected=404)
 profile = request('GET', '/users/me', token=site)
-payload = {'projectId': project['id'], 'priority': 'AVERAGE', 'date': '2026-11-24',
+payload = {'projectId': project['id'], 'priority': 'AVERAGE', 'date': dt.datetime.now(dt.timezone.utc).date().isoformat(),
            'items': [{'materialId': material['id'], 'quantity': 2, 'observation': None}],
            'observations': 'Resident request integration check', 'requesterName': 'Spoofed user',
            'requesterAccountId': 999999, 'projectName': 'Spoofed project', 'status': 'APPROVED'}
 request('POST', '/orders/requests', {**payload, 'projectId': 2147483647}, site, 403)
 request('POST', '/orders/requests', {**payload, 'items': [{'materialId': 2147483647, 'quantity': 1}]}, site, 400)
 request('POST', '/orders/requests', {**payload, 'items': [{'materialId': material['id'], 'quantity': 0}]}, site, 400)
+request('POST', '/orders/requests', {**payload, 'date': (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)).date().isoformat()}, site, 400)
 request('POST', '/orders/requests', {**payload, 'items': payload['items'] * 2}, site, 400)
 request('POST', '/orders/requests', {**payload, 'items': [None]}, site, 400)
 request('POST', '/orders/requests', {**payload, 'items': []}, site, 400)

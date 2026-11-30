@@ -46,6 +46,9 @@ public partial class Order
         RequesterName = new OrderRequesterName(command.RequesterName);
         Status = OrderStatusType.Pending;
         Priority = command.Priority;
+        // Orders are placed in Peru (UTC-5, no daylight saving time), so "today" is the date in Lima.
+        if (command.Date < DateOnly.FromDateTime(createdAt.AddHours(-5)))
+            throw new ArgumentException("The order date cannot be earlier than today.", nameof(command));
         Date = new OrderDate(command.Date.ToDateTime(TimeOnly.MinValue));
         MainMaterial = new OrderMainMaterial(command.MainMaterial);
         Observations = new OrderObservation(command.Observations);
