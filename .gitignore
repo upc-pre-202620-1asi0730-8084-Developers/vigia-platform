@@ -15,3 +15,7 @@ VigiaPlatform.API/Order-management-and-distpatch/Domain/Model/ValueObjects/tempo
 
 __pycache__/
 *.pyc
+
+# Automatic deployment state on the VM
+.deployed-commit
+.failed-commit

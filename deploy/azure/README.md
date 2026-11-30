@@ -101,6 +101,33 @@ The existing Firebase origin is allowed by API CORS. Add a changed hosting origi
 
 Local `scripts/start-local.ps1` remains a separate development helper. It creates a dedicated local demo database and accounts; it is not the Azure deployment script and is not executed by Rider's normal Run button.
 
+## Automatic updates from main
+
+The VM can deploy each release on its own. A systemd timer checks `main` two minutes after boot and every five minutes afterwards. When `main` points to a new commit, `update.sh` backs up the database to `/var/backups/vigia` (keeping the last ten dumps), checks out that commit, runs `deploy.sh` and calls `/health` through Caddy. It records the deployed commit in `/opt/vigia/.deployed-commit`. A failed deployment is recorded in `.failed-commit` and is not retried until `main` changes again.
+
+Only merge reviewed releases into `main`: every commit there reaches production within a few minutes.
+
+One-time setup on the VM, reusing the existing `.env`:
+
+```bash
+sudo git clone https://github.com/upc-pre-202620-1asi0730-8084-Developers/vigia-platform.git /opt/vigia
+sudo install -m 600 ~/vigia/deploy/azure/.env /opt/vigia/deploy/azure/.env
+sudo install -m 755 /opt/vigia/deploy/azure/update.sh /usr/local/bin/vigia-update
+sudo install -m 644 /opt/vigia/deploy/azure/vigia-update.service /opt/vigia/deploy/azure/vigia-update.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now vigia-update.timer
+```
+
+Check what was deployed and the latest runs:
+
+```bash
+cat /opt/vigia/.deployed-commit
+systemctl list-timers vigia-update.timer
+journalctl -u vigia-update --since today
+```
+
+Run `sudo systemctl start vigia-update` to check immediately. After changing `update.sh` or the unit files, repeat the `install` commands. To pause automatic deployments, run `sudo systemctl disable --now vigia-update.timer`.
+
 ## Validation before provisioning
 
 The API was published and exercised natively in Production against a new isolated MySQL database. `scripts/verify-production.ps1` checks separate migrations, administrator provisioning and repeat safety, authentication, absence of demo records, opt-in Scalar, Firebase CORS and token validity after restarting with the same key ring. It requires PowerShell 7 and local MySQL; it verifies the isolated connection-string database before running commands and retains its new database for inspection.
