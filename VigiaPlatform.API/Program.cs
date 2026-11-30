@@ -18,6 +18,7 @@ using VigiaPlatform.API.IdentityAndAccessManagement;
 using VigiaPlatform.API.ProjectManagement;
 using VigiaPlatform.API.InventoryManagement;
 using VigiaPlatform.API.ActivityHistory;
+using VigiaPlatform.API.ContactRequests;
 using VigiaPlatform.API.Shared.Domain.Repositories;
 using VigiaPlatform.API.Shared.Infrastructure.Interfaces.Asp.Configuration;
 using VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
@@ -53,22 +54,27 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 builder.Services.AddControllers(options =>
     options.Conventions.Add(new KebabCaseRouteNamingConvention()));
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddBearerAuthentication());
 builder.Services.AddIdentityAndAccessManagementContext();
 builder.Services.AddProjectManagementContext();
 builder.Services.AddInventoryManagementContext();
 builder.Services.AddActivityHistoryContext();
+builder.Services.AddContactRequestsContext();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddScoped<VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Infrastructure.Reporting.DiscrepancyReportService>();
 builder.Services.AddScoped<VigiaPlatform.API.SiteReceptionAndVerification.Infrastructure.Integration.PhysicalReceptionService>();
 builder.Services.AddScoped<VigiaPlatform.API.Order_management_and_distpatch.Infrastructure.Integration.DispatchPlanningService>();
+builder.Services.AddScoped<VigiaPlatform.API.Order_management_and_distpatch.Infrastructure.Integration.ResidentOrderService>();
+builder.Services.AddScoped<VigiaPlatform.API.Order_management_and_distpatch.Application.Internal.CommandServices.DispatchWeighingService>();
+builder.Services.AddScoped<VigiaPlatform.API.Order_management_and_distpatch.Application.Internal.CommandServices.DispatchDeliveryGuideService>();
 
 builder.Services.AddCors(options => options.AddPolicy(
     FrontendCorsPolicy, policy => policy
         .WithOrigins(
             "http://localhost:5173",
-            "https://vigia-frontend-8084.web.app")
+            "https://vigia-frontend-8084.web.app",
+            "https://upc-pre-202620-1asi0730-8084-developers.github.io")
         .AllowAnyHeader()
         .AllowAnyMethod()));
 
@@ -87,6 +93,8 @@ builder.Services.AddTransitTraceabilityContext();
 builder.Services.AddSiteReceptionAndVerificationContext();
 
 // Discrepancy and Evidence Management
+builder.Services.AddScoped<VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Infrastructure.Evidence.EvidenceAccess>();
+builder.Services.AddScoped<VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Infrastructure.Evidence.EvidenceFileService>();
 builder.Services.AddScoped<
     IDiscrepancyCaseRepository,
     DiscrepancyCaseRepository>();
@@ -101,6 +109,8 @@ builder.Services.AddScoped<
 
 builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
 builder.Services.AddScoped<IGeofenceRepository, GeofenceRepository>();
+builder.Services.AddScoped<IVehicleTripGuard, VigiaPlatform.API.TransitTraceability.Infrastructure.Integration.VehicleTripGuard>();
+builder.Services.AddScoped<VigiaPlatform.API.TransitTraceability.Infrastructure.Integration.DispatchTransitService>();
 builder.Services.AddScoped<IVehicleCommandService, VehicleCommandService>();
 builder.Services.AddScoped<IGeofenceCommandService, GeofenceCommandService>();
 builder.Services.AddScoped<IVehicleQueryService, VehicleQueryService>();

@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.0] - 2026-11-30
+
+- Record net dispatch weighing with tolerance review and issue delivery guides that are required before departure.
+- Let site residents request materials for the projects assigned to them.
+- Start trips in a single transaction and link GPS reports to the active trip in chronological order.
+- Enforce project ownership on receptions, store reception photos in MySQL and close conformant receptions in a single transaction.
+- Add the public contact request endpoint used by the landing page.
+- Show Bearer authentication for every protected operation in Scalar.
+- Deploy new commits on main to the Azure VM automatically, backing up the database before each update.
+
 ## [1.0.0] - 2026-11-14
 
 - Publish the .NET API with Scalar OpenAPI documentation and authenticated role-based access.

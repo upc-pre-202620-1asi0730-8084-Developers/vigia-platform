@@ -57,8 +57,10 @@ public static class LocalIntegrationSeeder
         }
         if (!await db.Geofences.AnyAsync())
         {
-            db.Add(new Geofence("vigia", "warehouse-local", "Local Warehouse", GeofenceType.Warehouse, new Location(-12.08, -77.03), 150));
-            db.Add(new Geofence("vigia", project.Id.ToString(), project.Name, GeofenceType.JobSite, new Location(-12.13, -76.98), 150));
+            var warehouseFence = new Geofence("vigia", "warehouse-local", "Local Warehouse", GeofenceType.Warehouse, new Location(-12.08, -77.03), 150);
+            db.Add(new VigiaPlatform.API.FleetAndDeviceRegistry.Domain.Model.Entities.GeofenceSiteRegistration(warehouseFence));
+            var jobFence = new Geofence("vigia", project.Id.ToString(), project.Name, GeofenceType.JobSite, new Location(-12.13, -76.98), 150);
+            db.Add(new VigiaPlatform.API.FleetAndDeviceRegistry.Domain.Model.Entities.GeofenceSiteRegistration(jobFence));
             await unitOfWork.CompleteAsync();
         }
         if (!await db.Set<Material>().AnyAsync())
@@ -87,12 +89,16 @@ public static class LocalIntegrationSeeder
         }
         if (!await db.Set<Dispatch>().AnyAsync())
         {
+            var warehouse = await db.Set<UserAccount>().SingleAsync(account => account.Username == "warehouse.local");
             var approved = await db.Set<Order>().FirstAsync(o => o.Status == OrderStatusType.Approved);
             var planner = services.GetRequiredService<DispatchPlanningService>();
             var dispatch = await planner.PlanAsync(new DispatchPlan(project.Name, approved.Id.ToString(),
                 DateTime.UtcNow.ToString("yyyy-MM-dd"), "18:00", "DEPARTURE_TO_WORK", "AVERAGE", "Local demonstration data"), "Local Warehouse Manager", default);
             var vehicle = await db.Vehicles.FirstAsync();
             dispatch.AssignVehicle(vehicle.Id, vehicle.LicensePlate.Value, "Local Warehouse Manager", DateTime.UtcNow);
+            dispatch.RecordNetWeight(100m, 100m, 2m, warehouse.Id, "Local Warehouse Manager", DateTimeOffset.UtcNow, Guid.NewGuid());
+            await unitOfWork.CompleteAsync();
+            dispatch.IssueDeliveryGuide("Local Driver", "Local Carrier", warehouse.Id, "Local Warehouse Manager", DateTimeOffset.UtcNow, Guid.NewGuid());
             dispatch.ChangeStatus(DispatchStatus.InTransit, "Local Warehouse Manager", null, DateTime.UtcNow);
             await unitOfWork.CompleteAsync();
         }

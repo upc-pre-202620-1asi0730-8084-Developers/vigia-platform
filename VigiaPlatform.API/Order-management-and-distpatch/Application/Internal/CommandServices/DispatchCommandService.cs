@@ -12,7 +12,7 @@ namespace VigiaPlatform.API.Order_management_and_distpatch.Application.Internal.
 
 public class DispatchCommandService(
     IDispatchRepository dispatchRepository,
-    IUnitOfWork unitOfWork) : IDispatchCommandService
+    IUnitOfWork unitOfWork, VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration.AppDbContext db) : IDispatchCommandService
 {
     public async Task<Result<Dispatch, DispatchError>> Handle(CreateDispatchCommand command,
         CancellationToken cancellationToken = default)
@@ -69,6 +69,7 @@ public class DispatchCommandService(
     public async Task<Result<Dispatch, DispatchError>> Handle(ChangeDispatchStatusCommand command,
         CancellationToken cancellationToken = default)
     {
+        if (command.NewStatus == DispatchStatus.InTransit) return Failure(DispatchError.InvalidStatusTransition);
         return await ModifyAsync(command.DispatchId, requireEditable: false, cancellationToken,
             dispatch => dispatch.ChangeStatus(command.NewStatus, command.PerformedBy, command.Description,
                 DateTime.UtcNow),
@@ -98,7 +99,7 @@ public class DispatchCommandService(
             var dispatch = await dispatchRepository.FindByIdAsync(dispatchId, cancellationToken);
             if (dispatch is null) return Failure(DispatchError.DispatchNotFound);
 
-            if (requireEditable && dispatch.Status is not (DispatchStatus.Scheduled or DispatchStatus.InPreparation))
+            if (requireEditable && (dispatch.DeliveryGuide is not null || dispatch.Status is not (DispatchStatus.Scheduled or DispatchStatus.InPreparation)))
                 return Failure(DispatchError.DispatchNotEditable);
 
             try
@@ -118,6 +119,11 @@ public class DispatchCommandService(
                 return Failure(invalidOperationError);
             }
 
+            if (dispatch.Status is DispatchStatus.Completed or DispatchStatus.Cancelled)
+            {
+                var trip = await db.Set<VigiaPlatform.API.TransitTraceability.Domain.Model.Entities.DispatchTrip>().Include(t => t.Route).SingleOrDefaultAsync(t => t.DispatchId == dispatch.Id,cancellationToken);
+                if(trip?.ActiveVehicleId is not null) { trip.End("DISPATCH_CLOSED",DateTimeOffset.UtcNow); trip.Route.CloseTracking(); }
+            }
             dispatchRepository.Update(dispatch);
             await unitOfWork.CompleteAsync(cancellationToken);
             return Success(dispatch);
@@ -134,6 +140,14 @@ public class DispatchCommandService(
         catch (OperationCanceledException)
         {
             return Failure(DispatchError.OperationCancelled);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Failure(DispatchError.ConcurrentModification);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is MySql.Data.MySqlClient.MySqlException { Number: 1205 or 1213 })
+        {
+            return Failure(DispatchError.ConcurrentModification);
         }
         catch (DbUpdateException)
         {

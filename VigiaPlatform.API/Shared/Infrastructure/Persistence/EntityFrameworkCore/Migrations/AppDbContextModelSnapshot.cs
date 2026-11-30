@@ -76,6 +76,90 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                     b.ToTable("activity_records", (string)null);
                 });
 
+            modelBuilder.Entity("VigiaPlatform.API.ContactRequests.Domain.Model.Aggregates.ContactRequest", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("varchar(160)")
+                        .HasColumnName("company_name");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("varchar(180)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)")
+                        .HasColumnName("full_name");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("locale");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1500)
+                        .HasColumnType("varchar(1500)")
+                        .HasColumnName("message");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Plan")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("plan");
+
+                    b.Property<string>("RequestId")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("Segment")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)")
+                        .HasColumnName("segment");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contact_requests");
+
+                    b.HasIndex("CreatedAtUtc")
+                        .HasDatabaseName("ix_contact_requests_created_at_utc");
+
+                    b.HasIndex("Email")
+                        .HasDatabaseName("ix_contact_requests_email");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contact_requests_request_id");
+
+                    b.ToTable("contact_requests", (string)null);
+                });
+
             modelBuilder.Entity("VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Domain.Model.Aggregates.DiscrepancyCase", b =>
                 {
                     b.Property<int>("Id")
@@ -178,6 +262,76 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                     b.ToTable("discrepancy_case_events", (string)null);
                 });
 
+            modelBuilder.Entity("VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Domain.Model.Entities.StoredEvidenceFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("mediumblob")
+                        .HasColumnName("content");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("content_type");
+
+                    b.Property<int>("EvidenceId")
+                        .HasColumnType("int")
+                        .HasColumnName("evidence_id");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<int>("ReceptionId")
+                        .HasColumnType("int")
+                        .HasColumnName("reception_id");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("uploaded_at");
+
+                    b.Property<int>("UploadedByAccountId")
+                        .HasColumnType("int")
+                        .HasColumnName("uploaded_by_account_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stored_evidence_files");
+
+                    b.HasIndex("EvidenceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stored_evidence_files_evidence_id");
+
+                    b.HasIndex("ReceptionId", "RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stored_evidence_files_reception_id_request_id");
+
+                    b.ToTable("stored_evidence_files", (string)null);
+                });
+
             modelBuilder.Entity("VigiaPlatform.API.FleetAndDeviceRegistry.Domain.Model.Aggregates.Geofence", b =>
                 {
                     b.Property<int>("Id")
@@ -261,6 +415,16 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasColumnType("varchar(100)")
                         .HasColumnName("model");
 
+                    b.Property<DateTime?>("PositionReportedAt")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("position_reported_at");
+
+                    b.Property<long>("PositionVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("position_version");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("datetime")
                         .HasColumnName("updated_at");
@@ -273,6 +437,31 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasDatabaseName("ix_vehicles_gps_device_id");
 
                     b.ToTable("vehicles");
+                });
+
+            modelBuilder.Entity("VigiaPlatform.API.FleetAndDeviceRegistry.Domain.Model.Entities.GeofenceSiteRegistration", b =>
+                {
+                    b.Property<string>("CompanyId")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("SiteId")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("site_id");
+
+                    b.Property<int>("GeofenceId")
+                        .HasColumnType("int")
+                        .HasColumnName("geofence_id");
+
+                    b.HasKey("CompanyId", "SiteId")
+                        .HasName("pk_geofence_site_registrations");
+
+                    b.HasIndex("GeofenceId")
+                        .HasDatabaseName("ix_geofence_site_registrations_geofence_id");
+
+                    b.ToTable("geofence_site_registrations", (string)null);
                 });
 
             modelBuilder.Entity("VigiaPlatform.API.FleetAndDeviceRegistry.Domain.Model.Entities.UnassociatedTelemetryEvent", b =>
@@ -600,6 +789,11 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasColumnType("varchar(20)")
                         .HasColumnName("vehicle_plate");
 
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
                     b.HasKey("Id")
                         .HasName("pk_dispatches");
 
@@ -664,6 +858,10 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasColumnType("varchar(100)")
                         .HasColumnName("project_name");
 
+                    b.Property<int?>("RequesterAccountId")
+                        .HasColumnType("int")
+                        .HasColumnName("requester_account_id");
+
                     b.Property<string>("RequesterName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -687,10 +885,130 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .IsUnique()
                         .HasDatabaseName("ix_orders_code");
 
+                    b.HasIndex("RequesterAccountId")
+                        .HasDatabaseName("ix_orders_requester_account_id");
+
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_orders_status");
 
                     b.ToTable("orders", (string)null);
+                });
+
+            modelBuilder.Entity("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Entities.DispatchDeliveryGuide", b =>
+                {
+                    b.Property<int>("DispatchId")
+                        .HasColumnType("int")
+                        .HasColumnName("dispatch_id");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("address");
+
+                    b.Property<string>("CargoFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("cargo_fingerprint");
+
+                    b.Property<string>("CarrierName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("carrier_name");
+
+                    b.Property<string>("DriverName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("driver_name");
+
+                    b.Property<decimal>("ExpectedWeightKg")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)")
+                        .HasColumnName("expected_weight_kg");
+
+                    b.Property<string>("GuideNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("guide_number");
+
+                    b.Property<DateTime>("IssuedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("issued_at");
+
+                    b.Property<string>("IssuedBy")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("issued_by");
+
+                    b.Property<int>("IssuedByAccountId")
+                        .HasColumnType("int")
+                        .HasColumnName("issued_by_account_id");
+
+                    b.Property<string>("ItemsJson")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("items_json");
+
+                    b.Property<string>("ProjectName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("project_name");
+
+                    b.Property<string>("RelatedOrderId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("related_order_id");
+
+                    b.Property<string>("RequestId")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("SiteId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("site_id");
+
+                    b.Property<decimal>("ToleranceKg")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)")
+                        .HasColumnName("tolerance_kg");
+
+                    b.Property<int>("VehicleId")
+                        .HasColumnType("int")
+                        .HasColumnName("vehicle_id");
+
+                    b.Property<string>("VehiclePlate")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("vehicle_plate");
+
+                    b.Property<int>("WeighingId")
+                        .HasColumnType("int")
+                        .HasColumnName("weighing_id");
+
+                    b.Property<decimal>("WeightKg")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)")
+                        .HasColumnName("weight_kg");
+
+                    b.HasKey("DispatchId")
+                        .HasName("pk_dispatch_delivery_guides");
+
+                    b.HasIndex("GuideNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dispatch_delivery_guides_guide_number");
+
+                    b.ToTable("dispatch_delivery_guides", (string)null);
                 });
 
             modelBuilder.Entity("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Entities.DispatchItem", b =>
@@ -739,6 +1057,83 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasDatabaseName("ix_dispatch_items_dispatch_id");
 
                     b.ToTable("dispatch_items", (string)null);
+                });
+
+            modelBuilder.Entity("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Entities.DispatchWeighing", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CargoFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("cargo_fingerprint");
+
+                    b.Property<string>("ComparisonStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("comparison_status");
+
+                    b.Property<int>("DispatchId")
+                        .HasColumnType("int")
+                        .HasColumnName("dispatch_id");
+
+                    b.Property<decimal?>("ExpectedWeightKg")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)")
+                        .HasColumnName("expected_weight_kg");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("recorded_by");
+
+                    b.Property<int>("RecordedByAccountId")
+                        .HasColumnType("int")
+                        .HasColumnName("recorded_by_account_id");
+
+                    b.Property<string>("RequestId")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("request_id");
+
+                    b.Property<decimal?>("ToleranceKg")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)")
+                        .HasColumnName("tolerance_kg");
+
+                    b.Property<int>("VehicleId")
+                        .HasColumnType("int")
+                        .HasColumnName("vehicle_id");
+
+                    b.Property<string>("VehiclePlate")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("vehicle_plate");
+
+                    b.Property<DateTime>("WeighedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("weighed_at");
+
+                    b.Property<decimal>("WeightKg")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)")
+                        .HasColumnName("weight_kg");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dispatch_weighings");
+
+                    b.HasIndex("DispatchId", "RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dispatch_weighings_dispatch_id_request_id");
+
+                    b.ToTable("dispatch_weighings", (string)null);
                 });
 
             modelBuilder.Entity("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Entities.OrderAttachedFile", b =>
@@ -1023,6 +1418,11 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasColumnType("varchar(500)")
                         .HasColumnName("receiver_notes");
 
+                    b.Property<string>("RegisterRequestId")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("register_request_id");
+
                     b.Property<int>("SiteId")
                         .HasColumnType("int")
                         .HasColumnName("site_id");
@@ -1053,6 +1453,16 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)")
                         .HasColumnName("verified_by_user_id");
+
+                    b.Property<string>("VerifyRequestId")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("verify_request_id");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
 
                     b.HasKey("Id")
                         .HasName("pk_receptions");
@@ -1168,8 +1578,9 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasColumnType("int")
                         .HasColumnName("id");
 
-                    b.Property<DateTimeOffset?>("ArrivedAt")
-                        .HasColumnType("datetime")
+                    b.Property<DateTime?>("ArrivedAt")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime(6)")
                         .HasColumnName("arrived_at");
 
                     b.Property<DateTimeOffset?>("CreatedAt")
@@ -1190,8 +1601,9 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasColumnType("varchar(40)")
                         .HasColumnName("dispatch_id");
 
-                    b.Property<DateTimeOffset>("EstimatedArrival")
-                        .HasColumnType("datetime")
+                    b.Property<DateTime>("EstimatedArrival")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime(6)")
                         .HasColumnName("estimated_arrival");
 
                     b.Property<string>("OriginName")
@@ -1200,8 +1612,9 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasColumnType("varchar(150)")
                         .HasColumnName("origin_name");
 
-                    b.Property<DateTimeOffset>("StartedAt")
-                        .HasColumnType("datetime")
+                    b.Property<DateTime>("StartedAt")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime(6)")
                         .HasColumnName("started_at");
 
                     b.Property<string>("Status")
@@ -1227,6 +1640,11 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)")
                         .HasColumnName("vehicle_plate");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Destination", "VigiaPlatform.API.TransitTraceability.Domain.Model.Aggregates.TransitRoute.Destination#Destination", b1 =>
                         {
@@ -1259,6 +1677,79 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasDatabaseName("uq_routes_dispatch_id");
 
                     b.ToTable("routes", (string)null);
+                });
+
+            modelBuilder.Entity("VigiaPlatform.API.TransitTraceability.Domain.Model.Entities.DispatchTrip", b =>
+                {
+                    b.Property<int>("DispatchId")
+                        .HasColumnType("int")
+                        .HasColumnName("dispatch_id");
+
+                    b.Property<int?>("ActiveVehicleId")
+                        .HasColumnType("int")
+                        .HasColumnName("active_vehicle_id");
+
+                    b.Property<DateTime>("DepartedAt")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("departed_at");
+
+                    b.Property<string>("EndReason")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("end_reason");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("ended_at");
+
+                    b.Property<string>("GpsDeviceId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("gps_device_id");
+
+                    b.Property<int>("OriginGeofenceId")
+                        .HasColumnType("int")
+                        .HasColumnName("origin_geofence_id");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("request_fingerprint");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("request_id");
+
+                    b.Property<int>("RouteId")
+                        .HasColumnType("int")
+                        .HasColumnName("route_id");
+
+                    b.Property<string>("StartedBy")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("started_by");
+
+                    b.Property<int>("VehicleId")
+                        .HasColumnType("int")
+                        .HasColumnName("vehicle_id");
+
+                    b.HasKey("DispatchId")
+                        .HasName("pk_dispatch_trips");
+
+                    b.HasIndex("ActiveVehicleId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dispatch_trips_active_vehicle_id");
+
+                    b.HasIndex("RouteId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dispatch_trips_route_id");
+
+                    b.ToTable("dispatch_trips", (string)null);
                 });
 
             modelBuilder.Entity("VigiaPlatform.API.TransitTraceability.Domain.Model.Entities.RouteWaypoint", b =>
@@ -1308,8 +1799,9 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasColumnType("double")
                         .HasColumnName("longitude");
 
-                    b.Property<DateTimeOffset>("ReportedAt")
-                        .HasColumnType("datetime")
+                    b.Property<DateTime>("ReportedAt")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime(6)")
                         .HasColumnName("reported_at");
 
                     b.Property<int>("RouteId")
@@ -1336,8 +1828,9 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasColumnType("int")
                         .HasColumnName("id");
 
-                    b.Property<DateTimeOffset>("DetectedAt")
-                        .HasColumnType("datetime")
+                    b.Property<DateTime>("DetectedAt")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime(6)")
                         .HasColumnName("detected_at");
 
                     b.Property<double?>("Latitude")
@@ -1348,8 +1841,9 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasColumnType("double")
                         .HasColumnName("longitude");
 
-                    b.Property<DateTimeOffset?>("NotifiedAt")
-                        .HasColumnType("datetime")
+                    b.Property<DateTime?>("NotifiedAt")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime(6)")
                         .HasColumnName("notified_at");
 
                     b.Property<int>("RouteId")
@@ -1383,6 +1877,25 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_discrepancy_case_events_discrepancy_cases_discrepancy_case_id");
+                });
+
+            modelBuilder.Entity("VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Domain.Model.Entities.StoredEvidenceFile", b =>
+                {
+                    b.HasOne("VigiaPlatform.API.SiteReceptionAndVerification.Domain.Model.Entities.ReceptionEvidence", "Evidence")
+                        .WithOne()
+                        .HasForeignKey("VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Domain.Model.Entities.StoredEvidenceFile", "EvidenceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stored_evidence_files_reception_evidences_evidence_id");
+
+                    b.HasOne("VigiaPlatform.API.SiteReceptionAndVerification.Domain.Model.Aggregates.Reception", null)
+                        .WithMany()
+                        .HasForeignKey("ReceptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stored_evidence_files_receptions_reception_id");
+
+                    b.Navigation("Evidence");
                 });
 
             modelBuilder.Entity("VigiaPlatform.API.FleetAndDeviceRegistry.Domain.Model.Aggregates.Geofence", b =>
@@ -1496,6 +2009,18 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("VigiaPlatform.API.FleetAndDeviceRegistry.Domain.Model.Entities.GeofenceSiteRegistration", b =>
+                {
+                    b.HasOne("VigiaPlatform.API.FleetAndDeviceRegistry.Domain.Model.Aggregates.Geofence", "Geofence")
+                        .WithMany()
+                        .HasForeignKey("GeofenceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_geofence_site_registrations_geofences_geofence_id");
+
+                    b.Navigation("Geofence");
+                });
+
             modelBuilder.Entity("VigiaPlatform.API.InventoryManagement.Domain.Model.InventoryMovement", b =>
                 {
                     b.HasOne("VigiaPlatform.API.InventoryManagement.Domain.Model.Material", null)
@@ -1506,6 +2031,16 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasConstraintName("fk_inventory_movements_materials_material_id");
                 });
 
+            modelBuilder.Entity("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Entities.DispatchDeliveryGuide", b =>
+                {
+                    b.HasOne("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Aggregates.Dispatch", null)
+                        .WithOne("DeliveryGuide")
+                        .HasForeignKey("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Entities.DispatchDeliveryGuide", "DispatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dispatch_delivery_guides_dispatches_dispatch_id");
+                });
+
             modelBuilder.Entity("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Entities.DispatchItem", b =>
                 {
                     b.HasOne("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Aggregates.Dispatch", null)
@@ -1514,6 +2049,16 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_dispatch_items_dispatches_dispatch_id");
+                });
+
+            modelBuilder.Entity("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Entities.DispatchWeighing", b =>
+                {
+                    b.HasOne("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Aggregates.Dispatch", null)
+                        .WithMany("Weighings")
+                        .HasForeignKey("DispatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dispatch_weighings_dispatches_dispatch_id");
                 });
 
             modelBuilder.Entity("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Entities.OrderAttachedFile", b =>
@@ -1723,6 +2268,18 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                         .HasConstraintName("fk_reception_items_receptions_reception_id");
                 });
 
+            modelBuilder.Entity("VigiaPlatform.API.TransitTraceability.Domain.Model.Entities.DispatchTrip", b =>
+                {
+                    b.HasOne("VigiaPlatform.API.TransitTraceability.Domain.Model.Aggregates.TransitRoute", "Route")
+                        .WithOne("Trip")
+                        .HasForeignKey("VigiaPlatform.API.TransitTraceability.Domain.Model.Entities.DispatchTrip", "RouteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_dispatch_trips_routes_route_id");
+
+                    b.Navigation("Route");
+                });
+
             modelBuilder.Entity("VigiaPlatform.API.TransitTraceability.Domain.Model.Entities.RouteWaypoint", b =>
                 {
                     b.HasOne("VigiaPlatform.API.TransitTraceability.Domain.Model.Aggregates.TransitRoute", null)
@@ -1760,9 +2317,13 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
 
             modelBuilder.Entity("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Aggregates.Dispatch", b =>
                 {
+                    b.Navigation("DeliveryGuide");
+
                     b.Navigation("Items");
 
                     b.Navigation("Timeline");
+
+                    b.Navigation("Weighings");
                 });
 
             modelBuilder.Entity("VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Aggregates.Order", b =>
@@ -1786,6 +2347,8 @@ namespace VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCor
                     b.Navigation("Alerts");
 
                     b.Navigation("Positions");
+
+                    b.Navigation("Trip");
 
                     b.Navigation("Waypoints");
                 });
