@@ -45,6 +45,9 @@ public partial class Dispatch
         ProjectName = new DispatchProjectName(command.ProjectName);
         SiteId = new DispatchSiteId(command.SiteId);
         Address = new DispatchAddress(command.Address);
+        // Dispatches leave from warehouses in Peru (UTC-5, no daylight saving time), so "today" is the date in Lima.
+        if (command.DepartureDate < DateOnly.FromDateTime(createdAt.AddHours(-5)))
+            throw new ArgumentException("The departure date cannot be earlier than today.", nameof(command));
         DepartureDate = new DispatchApertureDate(command.DepartureDate);
         EstimatedTime = new DispatchEstimatedTime(command.EstimatedTime);
         RelatedOrderId = new RelatedOrderId(command.RelatedOrderId);
