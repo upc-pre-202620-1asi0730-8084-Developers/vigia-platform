@@ -1,6 +1,7 @@
 namespace VigiaPlatform.API.Shared.Infrastructure.Interfaces.Asp.Configuration;
 
 using Microsoft.AspNetCore.Diagnostics;
+using VigiaPlatform.API.Shared.Infrastructure.Interfaces.Asp.Configuration.Extensions;
 using Microsoft.EntityFrameworkCore;
 using MySql.Data.MySqlClient;
 
@@ -11,7 +12,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
         var (status, code, message) = exception switch
         {
             UnauthorizedAccessException => (403, "FORBIDDEN", exception.Message),
-            ArgumentException => (400, "VALIDATION_ERROR", exception.Message),
+            ArgumentException argument => (400, "VALIDATION_ERROR", argument.ClientMessage()),
             InvalidOperationException when exception.TargetSite?.DeclaringType?.Namespace?.StartsWith("VigiaPlatform.API.") == true =>
                 (409, "INVALID_OPERATION", exception.Message),
             VigiaPlatform.API.SiteReceptionAndVerification.Domain.Exceptions.SiteReceptionException reception

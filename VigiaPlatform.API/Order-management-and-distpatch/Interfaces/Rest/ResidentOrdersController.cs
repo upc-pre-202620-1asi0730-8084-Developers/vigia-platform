@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using VigiaPlatform.API.Order_management_and_distpatch.Infrastructure.Integration;
 using VigiaPlatform.API.Order_management_and_distpatch.Interfaces.Rest.Resources;
 using VigiaPlatform.API.Order_management_and_distpatch.Interfaces.Rest.Transform;
+using VigiaPlatform.API.Shared.Infrastructure.Interfaces.Asp.Configuration.Extensions;
 
 namespace VigiaPlatform.API.Order_management_and_distpatch.Interfaces.Rest;
 
@@ -36,7 +37,7 @@ public class ResidentOrdersController(ResidentOrderService service) : Controller
             return Created($"/api/v1/orders/{order.Id}", OrderResourceFromEntityAssembler.ToResourceFromEntity(order));
         }
         catch (UnauthorizedAccessException) { return Forbid(); }
-        catch (ArgumentException exception) { return BadRequest(new { code = "INVALID_REQUEST", message = exception.Message }); }
+        catch (ArgumentException exception) { return BadRequest(new { code = "INVALID_REQUEST", message = exception.ClientMessage() }); }
         catch (DbUpdateException exception) when (exception.InnerException is MySql.Data.MySqlClient.MySqlException { Number: 1062 })
         { return Conflict(new { code = "REQUEST_CONFLICT", message = "Unable to allocate a request code. Please retry." }); }
     }
