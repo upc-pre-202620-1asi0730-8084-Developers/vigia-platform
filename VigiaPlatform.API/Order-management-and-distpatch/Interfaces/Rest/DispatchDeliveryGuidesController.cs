@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using VigiaPlatform.API.Order_management_and_distpatch.Application.Internal.CommandServices;
 using VigiaPlatform.API.Order_management_and_distpatch.Interfaces.Rest.Resources;
 using VigiaPlatform.API.Order_management_and_distpatch.Interfaces.Rest.Transform;
+using VigiaPlatform.API.Shared.Infrastructure.Interfaces.Asp.Configuration.Extensions;
 
 namespace VigiaPlatform.API.Order_management_and_distpatch.Interfaces.Rest;
 
@@ -32,7 +33,7 @@ public class DispatchDeliveryGuidesController(DispatchDeliveryGuideService servi
             return CreatedAtAction(nameof(Find), new { dispatchId }, DispatchDeliveryGuideResourceAssembler.ToResource(dispatch));
         }
         catch (KeyNotFoundException) { return NotFound(); }
-        catch (ArgumentException exception) { return BadRequest(new { code = "INVALID_GUIDE", message = exception.Message }); }
+        catch (ArgumentException exception) { return BadRequest(new { code = "INVALID_GUIDE", message = exception.ClientMessage() }); }
         catch (InvalidOperationException exception) { return Conflict(new { code = "GUIDE_CONFLICT", message = exception.Message }); }
         catch (DbUpdateConcurrencyException) { return Conflict(new { code = "DISPATCH_CHANGED", message = "The dispatch changed. Reload before issuing a guide." }); }
         catch (DbUpdateException exception) when (exception.InnerException is MySql.Data.MySqlClient.MySqlException { Number: 1205 or 1213 })

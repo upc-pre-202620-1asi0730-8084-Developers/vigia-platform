@@ -6,6 +6,7 @@ using VigiaPlatform.API.Order_management_and_distpatch.Application.Internal.Comm
 using VigiaPlatform.API.Order_management_and_distpatch.Domain.Model.Commands;
 using VigiaPlatform.API.Order_management_and_distpatch.Interfaces.Rest.Resources;
 using VigiaPlatform.API.Order_management_and_distpatch.Interfaces.Rest.Transform;
+using VigiaPlatform.API.Shared.Infrastructure.Interfaces.Asp.Configuration.Extensions;
 
 namespace VigiaPlatform.API.Order_management_and_distpatch.Interfaces.Rest;
 
@@ -33,7 +34,7 @@ public class DispatchWeighingsController(DispatchWeighingService service) : Cont
                 DispatchWeighingResourceAssembler.ToResource(result.Dispatch, result.Weighing));
         }
         catch (KeyNotFoundException) { return NotFound(); }
-        catch (ArgumentException exception) { return BadRequest(new { code = "INVALID_WEIGHING", message = exception.Message }); }
+        catch (ArgumentException exception) { return BadRequest(new { code = "INVALID_WEIGHING", message = exception.ClientMessage() }); }
         catch (InvalidOperationException exception) { return Conflict(new { code = "WEIGHING_CONFLICT", message = exception.Message }); }
         catch (DbUpdateConcurrencyException) { return Conflict(new { code = "DISPATCH_CHANGED", message = "The dispatch changed. Reload it before recording another weighing." }); }
         catch (DbUpdateException exception) when (exception.InnerException is MySql.Data.MySqlClient.MySqlException { Number: 1205 or 1213 })

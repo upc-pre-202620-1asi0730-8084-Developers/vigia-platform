@@ -9,6 +9,7 @@ using VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Domain.Model.Commands;
 using VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Domain.Model.Queries;
 using VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Interfaces.REST.Resources;
 using VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Interfaces.REST.Transform;
+using VigiaPlatform.API.Shared.Infrastructure.Interfaces.Asp.Configuration.Extensions;
 
 namespace VigiaPlatform.API.DiscrepancyAndEvidenceManagement.Interfaces.REST;
 
@@ -237,7 +238,7 @@ public class DiscrepancyCasesController(
         }
         catch (ArgumentException exception)
         {
-            return BadRequest(exception.Message);
+            return BadRequest(exception.ClientMessage());
         }
     }
 }

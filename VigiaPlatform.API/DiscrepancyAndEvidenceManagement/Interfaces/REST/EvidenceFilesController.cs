@@ -9,6 +9,7 @@ using VigiaPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCore.Co
 using VigiaPlatform.API.SiteReceptionAndVerification.Domain.Exceptions;
 using VigiaPlatform.API.SiteReceptionAndVerification.Infrastructure.Integration;
 using VigiaPlatform.API.SiteReceptionAndVerification.Interfaces.REST.Transform;
+using VigiaPlatform.API.Shared.Infrastructure.Interfaces.Asp.Configuration.Extensions;
 
 public class UploadPhotoForm
 {
@@ -40,7 +41,7 @@ public class EvidenceFilesController(EvidenceAccess access,EvidenceFileService f
             return Created(photo.FileUrl,photo);
         }
         catch(UnauthorizedAccessException){return NotFound();}
-        catch(ArgumentException ex){return BadRequest(new {code="INVALID_PHOTO",message=ex.Message});}
+        catch(ArgumentException ex){return BadRequest(new {code="INVALID_PHOTO",message=ex.ClientMessage()});}
         catch(InvalidOperationException ex){return Conflict(new {code="PHOTO_CONFLICT",message=ex.Message});}
         catch(SiteReceptionException ex){return Conflict(new {code=ex.Code,message=ex.Message});}
         catch(DbUpdateException ex) when(ex.GetBaseException() is MySqlException {Number:1062 or 1205 or 1213})
