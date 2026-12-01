@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.0] - 2026-11-30
+
+- Reject dispatches whose departure date is earlier than the current date in Lima.
+- Return validation messages without the parameter name that .NET appends to argument errors.
+
 ## [1.1.1] - 2026-11-30
 
 - Reject material orders dated earlier than the current date in Lima.
