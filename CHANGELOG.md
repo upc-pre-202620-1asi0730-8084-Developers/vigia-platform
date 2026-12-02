@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.1] - 2026-12-02
+
+### Changed
+- Keep local verification scripts, screenshots, review records and test results outside version control.
+- Update documentation references after removing local verification artifacts from the repository.
+
 ## [1.2.0] - 2026-11-30
 
 - Reject dispatches whose departure date is earlier than the current date in Lima.

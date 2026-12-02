@@ -99,7 +99,7 @@ The existing Firebase origin is allowed by API CORS. Add a changed hosting origi
 - For an update, back up first, transfer the reviewed committed version and run the controlled deployment sequence. Future incompatible schema changes require their own rollout plan.
 - To release compute resources, stop/deallocate the VM through Azure. Persistent disks and public IPs can still incur charges. Keep the VM available during the scheduled evaluation.
 
-Local `scripts/start-local.ps1` remains a separate development helper. It creates a dedicated local demo database and accounts; it is not the Azure deployment script and is not executed by Rider's normal Run button.
+Local verification helpers are maintained outside version control. They are separate from the Azure deployment scripts in this directory and are not executed by Rider's normal Run button.
 
 ## Automatic updates from main
 
@@ -130,6 +130,6 @@ Run `sudo systemctl start vigia-update` to check immediately. After changing `up
 
 ## Validation before provisioning
 
-The API was published and exercised natively in Production against a new isolated MySQL database. `scripts/verify-production.ps1` checks separate migrations, administrator provisioning and repeat safety, authentication, absence of demo records, opt-in Scalar, Firebase CORS and token validity after restarting with the same key ring. It requires PowerShell 7 and local MySQL; it verifies the isolated connection-string database before running commands and retains its new database for inspection.
+The API was published and exercised natively in Production against a new isolated MySQL database. The local production-verification helper checks separate migrations, administrator provisioning and repeat safety, authentication, absence of demo records, opt-in Scalar, Firebase CORS and token validity after restarting with the same key ring. It requires PowerShell 7 and local MySQL; it verifies the isolated connection-string database before running commands and retains its new database for inspection.
 
 Compose configuration and deployment-script syntax were validated. Docker Desktop's Linux engine was not running on the development machine, so the image and Compose services have not yet been executed there. Build and run them on the VM and verify TLS, volumes and authentication before declaring the Azure deployment complete.
