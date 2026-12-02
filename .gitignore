@@ -19,3 +19,7 @@ __pycache__/
 # Automatic deployment state on the VM
 .deployed-commit
 .failed-commit
+
+# Local verification artifacts
+/docs/
+/scripts/

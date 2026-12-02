@@ -12,7 +12,7 @@ Requires .NET 10 and MySQL. Store `ConnectionStrings:DefaultConnection` in user-
 
 For the first migration, use an empty database. Existing databases created with `EnsureCreated()` must be preserved or backed up and transitioned separately; do not apply `InitialCreate` over their existing tables.
 
-Both Development startup and the `--migrate` operation reject a nonempty database that does not have this migration chain's initial history entry, before changing its schema. In Rider, select a profile connected to the migrated database. The normal Run button does not apply the temporary connection override performed by `scripts/start-local.ps1`.
+Both Development startup and the `--migrate` operation reject a nonempty database that does not have this migration chain's initial history entry, before changing its schema. In Rider, select a profile connected to the migrated database. Configure the intended isolated database explicitly before starting the API.
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = "Development"
@@ -27,42 +27,84 @@ dotnet ef migrations script --project VigiaPlatform.API --output migration.sql
 
 Commit each migration with its designer file and `AppDbContextModelSnapshot`. Coordinate schema changes through one migration branch at a time, based on the current `develop` model. Do not use `EnsureCreated()` with migrations.
 
-## Local frontend integration
+## Run locally without helper scripts
 
-With MySQL running, execute from this repository:
+### 1. Prerequisites and repository
 
-```powershell
-.\scripts\start-local.ps1
-```
-
-The script reads the private `VigiaPlatform.API/appsettings.Development.json`, changes only the database name in the process configuration to `vigia_local_integration`, applies the migration chain, and seeds linked demo records. It preserves the database named in your original file. The MySQL user needs permission to create the separate local database. Use `-ConfigurationFile` for a different private JSON file, `-Database vigia_local_other` for a separate local database, or `-Dotnet` for an explicit .NET 10 executable.
-
-API: `http://localhost:5125/api/v1`. Scalar: `http://localhost:5125/scalar`.
-
-Local accounts are `admin.local`, `warehouse.local`, and `site.local`. Their generated password is stored in `.local/access.json`, excluded from Git. Keep that file to retain the credentials for an already seeded database. Self-registration creates a site-manager account; it cannot grant administrative permissions. The administrator can use all three frontend perspectives without changing identity. Regular accounts retain their assigned role.
-
-From `Vigia-Frontend`, run `npm run dev` and open `http://localhost:5173`. Its development proxy forwards `/api/v1` to this API; the in-memory API is disabled in development. The existing Firebase deployment and its production configuration are separate from this local setup.
-
-Sign-in returns an ASP.NET Core opaque bearer token lasting eight hours. The frontend sends it on API requests and clears its session on sign-out or an unauthorized response. It stores passwords only as server-side hashes. Configure a persistent Data Protection key ring before deploying multiple or ephemeral backend instances.
-
-Projects, materials, inventory movements and activity history are persisted queries. Dispatch creation derives expected materials from an approved order and a registered project. Status transitions use domain commands. Physical reception compares received quantities with persisted dispatch lines and records the authenticated resident; it creates a discrepancy case transactionally when needed. The original weighed-receipt API still requires actual scale measurements and a graphic signature. Physical verification does not fabricate either. Evidence endpoints store URL references; uploading binary files to cloud storage remains a deployment task. Supporting reports download real PDFs containing the saved case, materials, evidence references and timeline.
-
-## Integration verification
-
-Run the checks against an isolated local database, never the original database:
+- Install the .NET 10 SDK (`dotnet --list-sdks` must include 10.x).
+- Use MySQL 8 with a database dedicated to this project. Docker is optional.
+- Run the following commands in PowerShell. Replace password placeholders with your own local passwords; do not commit them.
 
 ```powershell
-.\scripts\start-local.ps1 -Database vigia_local_validation
+git clone https://github.com/upc-pre-202620-1asi0730-8084-Developers/vigia-platform.git
+cd vigia-platform
+dotnet restore VigiaPlatform.API
 ```
 
-In a second terminal:
+### 2. Choose an isolated database and available ports
+
+Do not use another project's database or stop its services. The example below uses `vigia_local_demo` and MySQL port 3307; change the names and port if they are already in use. Existing MySQL installations can use their own port and an empty dedicated database instead of Docker.
+
+For an optional separate MySQL container:
 
 ```powershell
-python .\scripts\verify-local.py --allow-local-writes
-dotnet run --project .\tests\VigiaPlatform.IntegrationChecks -- .\VigiaPlatform.API\appsettings.Development.json
+docker run --name vigia-mysql-local `
+  --publish 127.0.0.1:3307:3306 `
+  --env MYSQL_ROOT_PASSWORD=REPLACE_WITH_ROOT_PASSWORD `
+  --env MYSQL_DATABASE=vigia_local_demo `
+  --env MYSQL_USER=vigia_local_app `
+  --env MYSQL_PASSWORD=REPLACE_WITH_APP_PASSWORD `
+  --mount source=vigia_mysql_local_data,target=/var/lib/mysql `
+  --detach mysql:8.4
 ```
 
-The HTTP checks exercise authentication, role restrictions, profile ownership, persisted queries, order transitions, telemetry, reception updates/comparison, conformity, discrepancy handling, case closure, history and PDF export. They create test records. The .NET checks create a separate timestamped `vigia_local_atomicity_...` database and force an activity-write failure to verify rollback, then check successful atomic persistence and child-only telemetry history. Test databases are retained for inspection.
+Wait until MySQL is ready before starting the API. A pre-existing volume keeps its original database users and passwords; changing environment values does not reset it.
+
+### 3. Configure the connection and optional demonstration accounts
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=127.0.0.1;Port=3307;Database=vigia_local_demo;User=vigia_local_app;Password=REPLACE_WITH_APP_PASSWORD;" --project VigiaPlatform.API
+```
+
+For a first local demonstration with the three roles and linked example records:
+
+```powershell
+dotnet user-secrets set "Development:SeedDemoData" "true" --project VigiaPlatform.API
+dotnet user-secrets set "Development:DemoPassword" "REPLACE_WITH_A_LOCAL_PASSWORD" --project VigiaPlatform.API
+```
+
+Choose a demonstration password of at least 10 characters. The accounts are `admin.local`, `warehouse.local` and `site.local`; newly created accounts use that password. Existing accounts are not reset by reseeding. This manual setup does not generate `.local/access.json`.
+
+Demo seeding is opt-in, runs only in Development and requires a database name starting with `vigia_local_`. To run without example data, set `Development:SeedDemoData` to `false`. Self-registration creates a site-manager account, not an administrator. User secrets stay outside the repository.
+
+### 4. Start the API and open Scalar
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+dotnet run --project VigiaPlatform.API --no-launch-profile --urls http://localhost:5125
+```
+
+Development startup applies the migration chain to the selected database and then runs the optional demo setup. The database user must have the required migration permissions. Startup refuses unrelated existing tables without the initial migration history; use a new empty database instead of applying migrations over another project's data.
+
+- Health: `http://localhost:5125/health`.
+- API: `http://localhost:5125/api/v1`.
+- Scalar: `http://localhost:5125/scalar`.
+
+If 5125 is occupied, select another available API port, for example `--urls http://localhost:5135`, and set `VITE_BACKEND_URL` to that address in the frontend's `.env.development.local`. These commands do not detect or resolve conflicts automatically. Stop the local API with Ctrl+C.
+
+Sign-in returns an ASP.NET Core opaque bearer token lasting eight hours. The frontend sends it on API requests and clears its session on sign-out or an unauthorized response. Configure persistent Data Protection keys before deploying multiple or ephemeral backend instances.
+
+### 5. Start the frontend
+
+In the frontend repository, follow its README: install dependencies, configure the local API address and run `npm run dev`. The development proxy forwards `/api/v1` to the configured backend. Firebase Hosting and the Azure deployment are independent of this local setup.
+
+## Build and verification
+
+```powershell
+dotnet build VigiaPlatform.API -c Release
+```
+
+Check `/health` and exercise the authenticated operations in Scalar using local accounts. Automated local HTTP helper scripts and their outputs are not distributed in this repository. Native checks remain in `tests/VigiaPlatform.IntegrationChecks`; they require a separately configured local MySQL connection with permission to create isolated test databases. Review their configuration before running them.
 
 ## Resident material requests (US-03)
 
@@ -74,11 +116,7 @@ Residents can query `/orders` (including existing status/code filters) and `/ord
 
 Apply the additive `AddOrderRequesterAccount` migration through the existing controlled deployment sequence. Existing rows retain `NULL` ownership and remain available to warehouse/admin. Review a separate controlled backfill if historical resident access is required. Do not rewrite `InitialCreate` or run migrations against an old EnsureCreated database. Production catalog loading remains a separate reviewed operation; do not enable the local demo seeder there. Scalar documents the new routes without replacing its existing setup.
 
-For local verification, start a fresh database with `scripts/start-local.ps1 -Database vigia_local_resident_check -Port 5135`, then run:
-
-```powershell
-python scripts/verify-resident-orders.py --allow-local-writes
-```
+Use a separate local database to verify the resident request workflow. HTTP verification helpers are maintained outside version control.
 
 The checks exercise assigned catalog access, spoofed identity fields, validation, isolation between accounts with equal display names, warehouse review and historical-order access. They create local-only fixtures and never contact Azure.
 
@@ -103,17 +141,17 @@ Dispatch resources now include `latestWeighing` and `requiresWeightReview`. Vehi
 
 Apply `AddDispatchNetWeighings` after `AddOrderRequesterAccount`, preserving the existing migration chain. Historical dispatches receive version zero and no fabricated measurements. The frontend provides weighing and guide issuance. Azure publication remains a separate release task.
 
-For isolated verification, start `scripts/start-local.ps1 -Database vigia_local_weighing_check -Port 5145`, then run `python scripts/verify-dispatch-weighing.py --allow-local-writes`. The HTTP checks cover precision, both sides of the tolerance boundary, missing comparison data, authentication, audit, load/vehicle changes, replay and simultaneous retries. The .NET integration checks also force a weighing audit failure and a stale concurrent write to verify transactional rollback.
+Use a separate local database for weighing verification. The HTTP checks cover precision, both sides of the tolerance boundary, missing comparison data, authentication, audit, load/vehicle changes, replay and simultaneous retries. The .NET integration checks also force a weighing audit failure and a stale concurrent write to verify transactional rollback.
 
 `POST /api/v1/dispatches/{dispatchId}/delivery-guide` accepts `driverName`, `carrierName` and an optional UUID `requestId`. Warehouse/admin can issue one guide only for an assigned vehicle with a current, conforming weighing. `GET` on the same path retrieves its immutable cargo, vehicle, weighing and operator snapshot. Identical retries reuse the original guide; conflicting requests return `409`. Scalar documents both operations under Dispatches.
 
 Apply `AddDispatchDeliveryGuides` after `AddDispatchNetWeighings`. Existing dispatches receive no fabricated guides. Issuing a guide authorizes departure and locks load, vehicle and new weighing changes. Moving to `IN_TRANSIT` requires this authorization; cancellation preserves the guide and revokes authorization. Upcoming arrivals expose the guide number and driver for the resident's later receipt workflow. Receipt verification remains a separate integration task.
 
-Run `python scripts/verify-dispatch-guides.py --allow-local-writes` against an isolated local API. The checks cover authorization, snapshots, exact replay, concurrent issuance, cancellation and departure, alongside the existing weighing and order regressions.
+Use an isolated local API for delivery-guide verification. The checks cover authorization, snapshots, exact replay, concurrent issuance, cancellation and departure, alongside the existing weighing and order regressions.
 
 Fleet registration validates normalized plates, brand/model and GPS lengths, and positive capacity at the stored precision. Occupied GPS responses include `assignedLicensePlate`; assigning the same device again retains its position, while replacing or unlinking it clears the previous device position. Position requests require both coordinates, including when either value is legitimately zero.
 
-Geofences use a circular center and a radius of 10 to 50,000 meters. Job-site IDs reference existing projects. A company/site can register one new geofence; concurrent duplicates return `409`. Apply `AddGeofenceSiteRegistrations` after `AddDispatchDeliveryGuides`. It reserves existing company/site keys against their first geofence without deleting duplicate historical records. New geofence and site registration are committed atomically. Run `python scripts/verify-fleet-geofences.py --allow-local-writes` against the isolated local API. Device timestamp ordering and active dispatch/route association are implemented by the departure flow below.
+Geofences use a circular center and a radius of 10 to 50,000 meters. Job-site IDs reference existing projects. A company/site can register one new geofence; concurrent duplicates return `409`. Apply `AddGeofenceSiteRegistrations` after `AddDispatchDeliveryGuides`. It reserves existing company/site keys against their first geofence without deleting duplicate historical records. New geofence and site registration are committed atomically. Verify geofences against an isolated local API. Device timestamp ordering and active dispatch/route association are implemented by the departure flow below.
 
 ## Dispatch departure and GPS tracking (US-06 / TS-08)
 
@@ -127,12 +165,8 @@ An unknown GPS is retained as an unassociated event (`accepted:false`, `recorded
 
 Upcoming arrivals includes the real route ID, origin, departure time and estimated arrival. Residents can read only routes/arrivals for their assigned projects. The destination notice is persisted in-app information refreshed by the frontend; email, push and physical GPS-device acceptance are outside this implementation. Telemetry ingestion continues to require the authenticated warehouse/admin bearer token. Route resources identify `trackingSource` (`DEVICE` or historical `LEGACY`), `trackingActive`, `gpsDeviceId` and `departureRequestId`.
 
-Apply `AddDispatchTripsAndPositionOrdering` after `AddGeofenceSiteRegistrations`. Existing positions retain no invented timestamp; historical routes acquire no fictitious dispatch/GPS binding. Verification: `python scripts/verify-dispatch-transit.py --url http://localhost:5169/api/v1 --allow-local-writes` against an isolated demo database, plus existing HTTP and .NET integration checks. Scalar remains the API documentation. Azure migration/publication belongs to the final release session.
+Apply `AddDispatchTripsAndPositionOrdering` after `AddGeofenceSiteRegistrations`. Existing positions retain no invented timestamp; historical routes acquire no fictitious dispatch/GPS binding. Verify the migration against an isolated demo database with the native integration checks. Scalar remains the API documentation. Azure migration/publication belongs to the final release session.
 
 Row 13 contract guard: order-to-dispatch planning must resolve the order's project name snapshot to exactly one existing project. Missing or duplicate names return a validation error without creating a dispatch, rather than selecting an arbitrary site or returning an unhandled query exception. The current order model does not persist a canonical project ID; retaining it is a separate model change. Existing unique-name flows and numeric dispatch/vehicle identifiers remain compatible. Native integration checks cover the ambiguous-name transaction, and frontend integration-contract tests retain weighing/guide IDs and distinguish route arrival from dispatch completion.
 
-Row 13 integrated review: `python scripts/verify-integration-contracts.py --url http://localhost:5171/api/v1 --allow-local-writes` exercises the real resident request, warehouse approval, immutable weighing/guide, device-bound departure, GPS arrival and existing reception/case/PDF boundary against an isolated local API. Its JSON report distinguishes verified foundations from open external-contract findings; a completed review does not imply accepted reception or a safe final release. See `docs/reviews/integration-contracts-review.json` for reproducible observations and the A01/A02/A03 handoff. Andre has not yet delivered A01; final reception closure, project authorization, guide integrity and persisted evidence remain explicit acceptance gates.
-
 Discrepancy boundary reviewed in row13: case resources link textual `dispatchId` and `receptionId` to numeric resource IDs. Closing requires a determined liability; the current API permits an omitted resolution summary. Conflict responses may be plain text, so contract verification does not assume every error is JSON. The local report checks case linkage, timeline, closure and PDF response; it records unassigned-resident PDF access and URL-only evidence as open findings for rows15/16 and Andre's handoff. A reference URL is not proof of an uploaded file.
-
-Stored photographs and reception integration: [API contract and verification](docs/reviews/stored-photographs-contract.md).
